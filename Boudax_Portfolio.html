@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Inter:wght@300;400;600&family=Josefin+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+
+  <style>
+
+    /* =============================================
+       ⚙️  RÉGLAGES RAPIDES — MODIFIE ICI
+    ============================================= */
+    :root {
+      /* ⚙️ TAILLE DU LOGO — loading screen
+         Multiplie 280px par ce chiffre.
+         0.7 = petit · 1 = 280px · 1.5 = grand */
+      --loader-logo-scale: 1;
+
+      /* ⚙️ TAILLE DU LOGO — menu (panneau gauche)
+         Change juste ce chiffre en pixels */
+      --menu-logo-size: 200px;
+
+      /* ⚙️ LARGEUR DES PANNEAUX AU HOVER
+         1.5 = discret (~30%)
+         2   = équilibré (~40%)
+         3   = large (~50%)  ← valeur actuelle
+         5   = très large (~63%)
+         Change ce seul chiffre pour ajuster l'expansion. */
+      --panel-hover-flex: 3;
+    }
+
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+    body {
+      background: #1a0e2e;
+      font-family: 'Inter', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    ::selection { background: #6b3fa0; color: #fff; }
+
+
+    /* =============================================
+       LOADING SCREEN
+       — Fond violet identique au panneau menu
+       — Logo webm centré, taille réglable via :root
+       — Grain animé en arrière-plan
+       — Disparition instantanée (opacity 0, puis display none)
+    ============================================= */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+
+      /* Même dégradé que le panneau menu */
+      background: linear-gradient(160deg, #2d1b4e 0%, #1a0e2e 60%, #0d0820 100%);
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      /* Pas de transition : disparition instantanée voulue */
+    }
+
+    /* Classe ajoutée par JS pour masquer le loader */
+    #loader.done {
+      display: none;
+    }
+
+    /* Calque grain par-dessus le fond du loader */
+    #loader::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      /* Même grain SVG que le menu, via une data-URI inline */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+      opacity: 0.35;
+      mix-blend-mode: overlay;
+      /* On anime le grain en déplaçant le background */
+      animation: grainMove 0.12s steps(1) infinite;
+    }
+
+    /* Animation du grain : déplace la texture aléatoirement */
+    @keyframes grainMove {
+      0%  { background-position: 0 0; }
+      10% { background-position: -5% -10%; }
+      20% { background-position: -15% 5%; }
+      30% { background-position: 7% -25%; }
+      40% { background-position: -5% 25%; }
+      50% { background-position: -15% 10%; }
+      60% { background-position: 15% 0%; }
+      70% { background-position: 0% 15%; }
+      80% { background-position: 3% 35%; }
+      90% { background-position: -10% 10%; }
+     100% { background-position: 9% 40%; }
+    }
+
+    /* Le logo webm */
+    #loader-video {
+      position: relative; /* Au-dessus du ::after grain */
+      z-index: 1;
+      width: calc(280px * var(--loader-logo-scale));
+      max-width: 80vw;
+      height: auto;
+      display: block;
+      object-fit: contain;
+      background: transparent;
+    }
+
+
+    /* =============================================
+       FILTRE SVG GRAIN (pour le panneau menu)
+       Élément invisible, définit le filtre réutilisé en CSS
+    ============================================= */
+    #grain-svg {
+      position: absolute;
+      width: 0; height: 0;
+      pointer-events: none;
+    }
+
+    /* Calque grain sur le panneau menu */
+    .panel-menu::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      filter: url(#grain-menu);
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 20;
+      mix-blend-mode: overlay;
+    }
+
+
+    /* =============================================
+       LAYOUT PRINCIPAL
+    ============================================= */
+    .container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ---- COLONNE DE DROITE : scroll indépendant ----
+       Le menu de gauche (.panel-menu) n'est PAS dans cette colonne,
+       donc il ne bouge jamais, quoi qu'il arrive au scroll. */
+    .main-scroll {
+      flex: 1;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+    }
+    .main-scroll::-webkit-scrollbar { display: none; width: 0; }
+    .main-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+
+    .page-section {
+      height: 100vh;
+      width: 100%;
+      scroll-snap-align: start;
+      position: relative;
+    }
+
+    #page-projects { padding: 0; }
+    #page-projects .projects { height: 100%; }
+
+    /* ---- Pages PROCESS & CONTACT : même identité que le menu ---- */
+    .page-static {
+      background: linear-gradient(160deg, #2d1b4e 0%, #1a0e2e 60%, #0d0820 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 8vw;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .page-static .eyebrow {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #c89aff;
+      margin-bottom: 18px;
+    }
+
+    .page-static h2 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: clamp(40px, 6vw, 88px);
+      line-height: 1.05;
+      text-transform: lowercase;
+      max-width: 14ch;
+    }
+
+    .page-static p {
+      margin-top: 26px;
+      max-width: 480px;
+      font-size: 14px;
+      line-height: 1.9;
+      color: rgba(255,255,255,0.65);
+    }
+
+    .process-steps {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 480px;
+    }
+    .process-steps li {
+      list-style: none;
+      display: flex;
+      gap: 16px;
+      align-items: baseline;
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 16px;
+    }
+    .process-steps li strong {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 15px;
+      color: #fff;
+      flex: none;
+      width: 22px;
+    }
+
+    .contact-links {
+      margin-top: 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .contact-links a {
+      color: #fff;
+      text-decoration: none;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(20px, 2.6vw, 30px);
+      width: fit-content;
+      border-bottom: 1px solid rgba(255,255,255,0.25);
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+    .contact-links a:hover { color: #c89aff; border-color: #c89aff; }
+
+    /* ---- Indicateur "scroller" en bas de la page projets ---- */
+    .scroll-hint {
+      position: absolute;
+      left: 50%; bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255,255,255,0.55);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
+    }
+    .scroll-hint.hide { opacity: 0; }
+    .scroll-hint .chev {
+      width: 9px; height: 9px;
+      border-bottom: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      animation: hintBounce 1.8s ease-in-out infinite;
+    }
+    @keyframes hintBounce {
+      0%, 100% { transform: rotate(45deg) translate(0,0); }
+      50%      { transform: rotate(45deg) translate(4px,4px); }
+    }
+
+    /* ---- PANNEAU MENU ---- */
+    .panel-menu {
+      flex: 0 0 280px;
+      background: linear-gradient(160deg, #2d1b4e 0%, #1a0e2e 60%, #0d0820 100%);
+      position: relative;
+      z-index: 10;
+      padding: 40px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Halo violet haut-gauche */
+    .panel-menu::before {
+      content: '';
+      position: absolute;
+      top: -60px; left: -60px;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(150,80,255,0.25) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Tout le contenu passe au-dessus du grain (z-index > 20) */
+    .menu-logo, .menu-text, .menu-nav, .menu-footer {
+      position: relative;
+      z-index: 25;
+    }
+
+    /* ---- Logo dans le menu ---- */
+    .menu-logo {
+      position: relative;
+      /* ⚙️ La taille est controlée par --menu-logo-size dans :root */
+      width: var(--menu-logo-size);
+      height: var(--menu-logo-size);
+      cursor: pointer;
+    }
+
+    /* PNG statique — visible par défaut */
+    #menu-logo-png {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 0 12px rgba(150, 80, 255, 0.5));
+      transition: opacity 0.15s ease, filter 0.3s ease;
+      z-index: 1;
+    }
+
+    /* WEBM animé — par-dessus le PNG, invisible par défaut */
+    #menu-logo-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      background: transparent;
+      z-index: 2;
+    }
+
+    /* Au hover : PNG s'efface, webm apparaît */
+    .menu-logo:hover #menu-logo-png   { opacity: 0; filter: drop-shadow(0 0 22px rgba(180,120,255,0.85)); }
+    .menu-logo:hover #menu-logo-video { opacity: 1; }
+
+    /* Étoiles décoratives */
+    .sparkle {
+      position: absolute;
+      color: #f5d76e;
+      font-size: 20px;
+      animation: twinkle 2.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .sparkle-1 { top: -10px; left: -15px; animation-delay: 0s; }
+    .sparkle-2 { top: 5px;  right: -22px; animation-delay: 0.8s; }
+    .sparkle-3 { bottom: -10px; left: 18px; font-size: 14px; animation-delay: 1.4s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+      50%       { opacity: 0.4; transform: scale(0.7) rotate(20deg); }
+    }
+
+    /* ---- Texte menu ---- */
+    .menu-text {
+      margin-top: 30px;
+      color: rgba(255,255,255,0.85);
+      font-size: 12px;
+      line-height: 1.9;
+      font-style: italic;
+    }
+
+    .menu-text strong {
+      display: block;
+      font-family: 'Playfair Display', serif;
+      font-style: normal;
+      font-weight: 700;
+      font-size: 28px;
+      color: #fff;
+      line-height: 1.1;
+      margin: 10px 0 8px 0;
+      text-transform: lowercase;
+      letter-spacing: -0.5px;
+      cursor: default;
+      /* will-change optimise la perf des animations transform */
+      will-change: transform;
+    }
+
+    /* ── FLOTTEMENTS INDÉPENDANTS ──
+       Chaque mot a sa propre keyframe avec une amplitude,
+       une durée et un easing différents → ils ne se synchronisent jamais.
+
+       "animation-fill-mode: both" évite le saut au démarrage.
+       "alternate" = monte puis descend en boucle douce.             */
+
+    /* "animation" — mouvement lent et ample */
+    .menu-text strong:nth-of-type(1) {
+      animation: float-1 4.1s ease-in-out infinite alternate both;
+    }
+    @keyframes float-1 {
+      0%   { transform: translateY(0px);  }
+      40%  { transform: translateY(-6px); }
+      100% { transform: translateY(-3px); }
+    }
+
+    /* "motion capture" — mouvement plus rapide, petite amplitude */
+    .menu-text strong:nth-of-type(2) {
+      animation: float-2 2.8s cubic-bezier(0.45,0.05,0.55,0.95) infinite alternate both;
+    }
+    @keyframes float-2 {
+      0%   { transform: translateY(-2px); }
+      60%  { transform: translateY(-8px); }
+      100% { transform: translateY(-1px); }
+    }
+
+    /* "art direction" — mouvement long et paresseux */
+    .menu-text strong:nth-of-type(3) {
+      animation: float-3 5.5s ease-in-out infinite alternate both;
+    }
+    @keyframes float-3 {
+      0%   { transform: translateY(-5px); }
+      35%  { transform: translateY(-1px); }
+      100% { transform: translateY(-7px); }
+    }
+
+    /* ── VIBRATION AU HOVER ──
+       Override toutes les animations de flottement au survol */
+    .menu-text strong:hover {
+      animation: vibrate 0.13s linear infinite !important;
+      color: #e8c8ff;
+      transition: color 0.15s ease;
+    }
+
+    @keyframes vibrate {
+      0%   { transform: translateX(0);    }
+      25%  { transform: translateX(-3px); }
+      75%  { transform: translateX(3px);  }
+      100% { transform: translateX(0);    }
+    }
+
+    /* ---- Navigation ---- */
+    .menu-nav {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu-nav a {
+      color: rgba(255,255,255,0.55);
+      text-decoration: none;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-nav a::before {
+      content: '';
+      display: inline-block;
+      width: 18px; height: 1px;
+      background: currentColor;
+      transition: width 0.3s ease;
+    }
+
+    .menu-nav a:hover { color: #c89aff; }
+    .menu-nav a:hover::before { width: 36px; }
+
+    /* ---- Footer menu ---- */
+    .menu-footer .name {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .menu-footer .role {
+      font-size: 10px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+
+    /* =============================================
+       PANNEAUX PROJETS
+    ============================================= */
+
+    /* Le wrap est le viewport du carrousel */
+    .projects {
+      flex: 1;
+      overflow: hidden;         /* masque ce qui déborde du track */
+      position: relative;
+    }
+
+    /* Le track (créé par JS) : flex row pleine hauteur */
+    #carousel-track {
+      display: flex;
+      height: 100%;
+      will-change: transform;
+    }
+
+    /* Chaque panneau : taille définie en px par JS */
+    .panel-project {
+      flex: none;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      /* Transition smooth sur les 3 propriétés de taille */
+      transition: width      0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                  min-width  0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                  max-width  0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Hover-expand : le panneau survolé s'élargit */
+    #projects-wrap.hover-active .panel-project:hover {
+      /* JS applique directement la width au hover */
+    }
+
+    /* ─── FLÈCHES DE NAVIGATION ─────────────────────────────── */
+
+    /* Bouton flèche générique */
+    .panel-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(58, 36, 97, 0.72);
+      border: 1px solid rgba(255,255,255,0.25);
+      backdrop-filter: blur(4px);
+      color: rgba(255,255,255,0.92);
+      cursor: pointer;
+      padding: 0;
+      user-select: none;
+
+      
+      color: rgba(255,255,255,0.92);
+      transition: background 0.25s ease, border-color 0.25s ease,
+                  transform 0.25s ease;
+    }
+
+    /* Chevron dessiné en CSS — parfaitement centré dans le cercle
+       (fini les décalages liés aux glyphes de police) */
+    /* Cache tout texte dans le bouton, le chevron ::before utilise border */
+    .panel-arrow { font-size: 0; }
+    .panel-arrow span { display: none; }
+    /* Mais le chevron ::before utilise border, pas color → il reste visible */
+    .panel-arrow::before {
+      content: '';
+      position: absolute;      /* sort du flux → aucun texte natif autour */
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      border-top: 2px solid rgba(255,255,255,0.85);
+      border-right: 2px solid rgba(255,255,255,0.85);
+      transition: border-color 0.2s ease;
+    }
+    .arrow-prev::before { transform: translate(-50%, -50%) rotate(-135deg) translateX(2px); }
+    .arrow-next::before { transform: translate(-50%, -50%) rotate(45deg) translateX(-2px); }
+
+    .panel-arrow:hover {
+      color: #fff;
+      background: rgba(150, 80, 255, 0.4);
+      border-color: rgba(200,160,255,0.75);
+      /* Grossit nettement + halo violet */
+      transform: translateY(-50%) scale(1.5);
+    }
+    .panel-arrow:hover::before {
+      filter: drop-shadow(0 0 8px rgba(180,120,255,0.9));
+    }
+
+    /* Flèche gauche : sur le bord gauche du panneau 1 */
+    .arrow-prev {
+      left: 16px;
+    }
+
+    /* Flèche droite : sur le bord droit du panneau 4 */
+    .arrow-next {
+      right: 16px;
+    }
+
+    /* Les flèches restent toujours visibles : la navigation boucle
+       (projet 1 → flèche gauche → renvoie au projet 8, et inversement) */
+
+    .panel-project .bg-image {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s ease;
+      z-index: 1;
+    }
+
+    .panel-project:hover .bg-image { transform: scale(1.05); }
+
+    .panel-project .bg-video {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      /* ⚙️  CENTRAGE / DÉCALAGE DE LA VIDÉO
+         Par défaut centrée. Pour décaler une vidéo précise, ajoute
+         directement sur SA balise <video> : style="--video-pos: 60% 30%;"
+         (1ère valeur = horizontal, 2e = vertical — 50% 50% = centré,
+         0% 0% = coin haut-gauche, 100% 100% = coin bas-droit). */
+      object-position: var(--video-pos, 50% 50%);
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.5s ease 0.2s;
+    }
+
+    .panel-project:hover .bg-video { opacity: 1; }
+
+    .panel-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top,
+        rgba(10,5,20,0.85) 0%,
+        rgba(10,5,20,0.3) 50%,
+        transparent 100%);
+      z-index: 3;
+    }
+
+    .panel-content {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 4;
+      padding: 30px 24px;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s;
+    }
+
+    .panel-project:hover .panel-content { opacity: 1; transform: translateY(0); }
+
+    .panel-content .technique {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #c89aff;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .panel-content .title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(18px, 2.5vw, 32px);
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .panel-content .description {
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.6;
+      max-width: 300px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease 0.3s, transform 0.4s ease 0.3s;
+    }
+
+    .panel-project:hover .description { opacity: 1; transform: translateY(0); }
+
+    .panel-project + .panel-project::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 1px; height: 100%;
+      background: rgba(255,255,255,0.08);
+      z-index: 5;
+    }
+
+
+    /* =============================================
+       PAGE PROJET (vue détaillée)
+       Ouverte au clic sur un panneau, fermée par ✕
+    ============================================= */
+
+    /* Overlay plein écran par-dessus .main-scroll */
+    #project-page {
+      display: none;               /* caché par défaut */
+      position: fixed;
+      top: 0; left: 280px;         /* commence après le menu fixe */
+      right: 0; bottom: 0;
+      z-index: 500;
+      background: #12092b;
+      animation: pageIn 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    #project-page.open { display: flex; }
+
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Bouton fermer ── */
+    #project-close {
+      position: absolute;
+      top: 22px; right: 28px;
+      z-index: 10;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: rgba(255,255,255,0.4);
+      font-size: 22px;
+      line-height: 1;
+      transition: color 0.2s ease, transform 0.2s ease;
+      padding: 6px;
+    }
+    #project-close:hover { color: #c89aff; transform: rotate(90deg) scale(1.15); }
+
+    /* ── COLONNE CENTRALE — galerie scrollable ── */
+    #project-gallery {
+      flex: 1;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 56px 40px 80px 48px;
+      scrollbar-width: none;
+    }
+    #project-gallery::-webkit-scrollbar { display: none; }
+
+    /* Chaque entrée = image ou vidéo + sa légende */
+    .gallery-item {
+      margin-bottom: 48px;
+    }
+
+    .gallery-item img,
+    .gallery-item video {
+      width: 100%;
+      max-height: 72vh;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.04);
+    }
+    .gallery-item img[data-fit="cover"],
+    .gallery-item video[data-fit="cover"] { object-fit: cover; }
+
+    /* Légende sous le media */
+    .gallery-caption {
+      margin-top: 12px;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 13px;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.3px;
+      text-align: center;
+    }
+
+    /* Ligne de séparation légère entre items */
+    .gallery-item + .gallery-item {
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* ── COLONNE DROITE — infos fixes ── */
+    #project-info {
+      width: 320px;
+      flex-shrink: 0;
+      height: 100%;
+      overflow: hidden;              /* ne scroll PAS */
+      padding: 56px 40px 56px 32px;
+      border-left: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      background: linear-gradient(180deg, rgba(45,27,78,0.4) 0%, transparent 100%);
+    }
+
+    /* Numéro du projet en haut */
+    .info-number {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #c89aff;
+      font-weight: 600;
+    }
+
+    /* Titre principal */
+    .info-title {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: clamp(28px, 3vw, 44px);
+      color: #fff;
+      line-height: 1.1;
+      text-transform: lowercase;
+      letter-spacing: -0.5px;
+    }
+
+    /* Entreprise / client en italique léger */
+    .info-company {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 18px;
+      color: rgba(255,255,255,0.55);
+      margin-top: -16px;            /* rapproche du titre */
+    }
+
+    /* Séparateur fin */
+    .info-divider {
+      width: 32px;
+      height: 1px;
+      background: rgba(200,154,255,0.4);
+      flex-shrink: 0;
+    }
+
+    /* Label de section (Mission, Technique, etc.) */
+    .info-label {
+      font-size: 9px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    /* Valeur de section */
+    .info-value {
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      line-height: 1.75;
+    }
+
+    /* Description longue */
+    .info-desc {
+      font-size: 12.5px;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.9;
+      flex: 1;                       /* prend l'espace restant */
+      overflow: hidden;              /* ne déborde pas */
+    }
+
+    /* Grain sur la colonne droite aussi */
+    #project-info::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+      opacity: 0.18;
+      mix-blend-mode: overlay;
+      animation: grainMove 0.14s steps(1) infinite;
+      border-radius: inherit;
+    }
+    #project-info { position: relative; overflow: hidden; }
+
+
+    /* =============================================
+       FILTRES — mots clés du menu
+    ============================================= */
+
+    .menu-text strong {
+      cursor: default;      /* plus cliquable pour l'instant */
+      position: relative;
+    }
+
+    /* Mot actif : glow violet, flottement arrêté */
+    .menu-text strong.filter-active {
+      color: #c89aff !important;
+      text-shadow: 0 0 18px rgba(180,100,255,0.65), 0 0 40px rgba(150,60,255,0.3);
+      animation: none !important;
+    }
+    .menu-text strong::after { display: none; }
+
+    /* Mots inactifs quand un filtre est sélectionné */
+    .menu-text.has-filter strong:not(.filter-active) {
+      color: rgba(255,255,255,0.2);
+      text-shadow: none;
+    }
+
+    /* Panneaux cachés (hors filtre ou hors fenêtre) */
+    .panel-project.is-hidden {
+      display: none !important;
+    }
+
+
+    /* Entreprise sur le panneau projet (visible au hover) */
+    .panel-content .panel-company {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 13px;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 4px;
+    }
+
+
+    /* =============================================
+       PAGE PROJET (vue détaillée)
+    ============================================= */
+    #project-page {
+      display: none;
+      position: fixed;
+      top: 0; left: 280px;
+      right: 0; bottom: 0;
+      z-index: 500;
+      background: #12092b;
+      animation: pageIn 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    #project-page.open { display: flex; }
+    @keyframes pageIn {
+      from { opacity:0; transform: translateY(18px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    #project-close {
+      position: absolute; top:22px; right:28px; z-index:10;
+      background:none; border:none; cursor:pointer;
+      color:rgba(255,255,255,0.4); font-size:22px; line-height:1;
+      transition: color 0.2s, transform 0.2s; padding:6px;
+    }
+    #project-close:hover { color:#c89aff; transform: rotate(90deg) scale(1.15); }
+
+    #project-gallery {
+      flex:1; height:100%; overflow-y:auto; overflow-x:hidden;
+      padding:56px 40px 80px 48px; scrollbar-width:none;
+    }
+    #project-gallery::-webkit-scrollbar { display:none; }
+    .gallery-item { margin-bottom:48px; }
+    .gallery-item img, .gallery-item video {
+  width:auto; max-width:100%;      /* la largeur suit le format du média */
+  height:auto; max-height:62vh;    /* hauteur maximale du cadre : à ajuster */
+  object-fit:contain;              /* plus aucun recadrage */
+  display:block; margin:0 auto;    /* média centré dans la colonne */
+  border-radius:2px; background:rgba(255,255,255,0.04);
+    }
+    .gallery-caption {
+      margin-top:12px; font-family:'Playfair Display',serif;
+      font-style:italic; font-size:13px; color:rgba(255,255,255,0.45);
+      text-align:center;
+    }
+    .gallery-item + .gallery-item {
+      padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);
+    }
+
+    #project-info {
+      width:320px; flex-shrink:0; height:100%; overflow:hidden;
+      padding:56px 40px 56px 32px;
+      border-left:1px solid rgba(255,255,255,0.08);
+      display:flex; flex-direction:column; gap:24px;
+      background: linear-gradient(180deg,rgba(45,27,78,0.4) 0%,transparent 100%);
+      position:relative;
+    }
+    #project-info::after {
+      content:''; position:absolute; inset:0; pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+      opacity:0.18; mix-blend-mode:overlay; animation:grainMove 0.14s steps(1) infinite;
+    }
+    .info-number { font-size:10px; letter-spacing:3px; text-transform:uppercase; color:#c89aff; font-weight:600; }
+    .info-header { display:flex; flex-direction:column; gap:6px; }
+    .info-title { font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(28px,3vw,44px); color:#fff; line-height:1.1; text-transform:lowercase; letter-spacing:-0.5px; }
+    .info-company { font-family:'Playfair Display',serif; font-style:italic; font-size:18px; color:rgba(255,255,255,0.55); margin-top:2px; }
+    .info-divider { width:32px; height:1px; background:rgba(200,154,255,0.4); flex-shrink:0; }
+    .info-label { font-size:9px; letter-spacing:2.5px; text-transform:uppercase; color:rgba(255,255,255,0.3); margin-bottom:6px; font-weight:600; }
+    .info-value { font-size:13px; color:rgba(255,255,255,0.7); line-height:1.75; }
+    .info-desc { font-size:12.5px; color:rgba(255,255,255,0.55); line-height:1.9; flex:1; overflow:hidden; }
+    .info-nav { display:flex; align-items:center; gap:16px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); flex-shrink:0; }
+    .info-nav-label { font-size:10px; letter-spacing:2px; color:rgba(255,255,255,0.3); font-family:'Playfair Display',serif; flex:1; text-align:center; }
+    .info-arrow { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:rgba(58,36,97,0.72); border:1px solid rgba(255,255,255,0.2); cursor:pointer; padding:0; transition:background 0.25s,border-color 0.25s,transform 0.25s; flex-shrink:0; }
+    .info-arrow::before { content:''; display:block; width:9px; height:9px; border-top:2px solid rgba(255,255,255,0.8); border-right:2px solid rgba(255,255,255,0.8); }
+    .info-arrow-prev::before { transform:rotate(-135deg) translate(1px,-1px); }
+    .info-arrow-next::before { transform:rotate(45deg) translate(-1px,-1px); }
+    .info-arrow:hover { background:rgba(150,80,255,0.4); border-color:rgba(200,160,255,0.75); transform:scale(1.15); }
+
+
+    .info-company-row { display: flex; align-items: center; gap: 10px; }
+    .info-company-val {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 14px;
+      color: rgba(255,255,255,0.55);
+    }
+
+
+    /* Logo entreprise — superposition droite au hover */
+    .panel-company-logo {
+      position: absolute;
+      bottom: 24px;
+      right: 20px;
+      z-index: 5;
+      height: 48px;      /* ⚙️ hauteur uniforme de tous les logos */
+      width: auto;
+      object-fit: contain;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.4s ease 0.2s, transform 0.4s ease 0.2s;
+      filter: brightness(0) invert(1); /* logos en blanc par défaut */
+      /* Si ton logo est déjà blanc/transparent, retire la ligne ci-dessus */
+    }
+    .panel-project:hover .panel-company-logo {
+      opacity: 0.85;
+      transform: translateY(0);
+    }
+
+
+    /* ── CARROUSEL ── */
+    #projects-wrap {
+      overflow: hidden;
+      position: relative;
+    }
+
+    #carousel-inner {
+      display: flex;
+      height: 100%;
+      /* width calculée par JS : TOTAL * panelWidth px */
+      will-change: transform;
+    }
+
+    .panel-project.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+
+    /* ── Page Skills / Process ── */
+    #page-process {
+      padding: 0 !important;
+      position: relative;
+      background: linear-gradient(160deg, #2d1b4e 0%, #1a0e2e 60%, #0d0820 100%);
+    }
+    #skills-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Bandeau partenaires (page Contact) ── */
+    :root {
+      --partner-logo-h: 50px;                         /* ⚙️ hauteur commune de tous les logos */
+      --partner-logo-filter: brightness(0) invert(1); /* ⚙️ logos en blanc · mets "none" pour garder leurs couleurs */
+    }
+    #page-contact { padding-bottom: 18vh; }           /* laisse la place au bandeau */
+
+    .partners {
+      position: absolute;
+      left: 8vw; right: 8vw;                           /* même marge que le texte */
+      bottom: 6vh;                                     /* marge basse */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px 48px;
+      padding-top: 26px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+    }
+    .partner-logo {
+      height: var(--partner-logo-h);
+      width: auto;
+      max-width: 160px;
+      object-fit: contain;
+      filter: var(--partner-logo-filter);
+      opacity: 0.55;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .partner-logo:hover { opacity: 1; transform: translateY(-2px); }
+
+  </style>
+</head>
+<body>
+
+  <!-- ============================================
+       SVG FILTRE GRAIN (panneau menu)
+       Invisible, juste la définition du filtre
+  ============================================= -->
+  <svg id="grain-svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="grain-menu" x="0%" y="0%" width="100%" height="100%"
+              color-interpolation-filters="sRGB">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.65"
+          numOctaves="3"
+          seed="2"
+          stitchTiles="stitch"
+          result="noise"/>
+        <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise"/>
+        <feBlend in="SourceGraphic" in2="grayNoise" mode="multiply" result="blended"/>
+        <feComponentTransfer in="blended">
+          <feFuncR type="linear" slope="1.05" intercept="-0.025"/>
+          <feFuncG type="linear" slope="1.05" intercept="-0.025"/>
+          <feFuncB type="linear" slope="1.05" intercept="-0.025"/>
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+
+  <!-- ============================================
+       LOADING SCREEN
+       La vidéo logo_anim.webm tourne en boucle
+       jusqu'à ce que tout soit chargé.
+       Disparition instantanée (display:none).
+  ============================================= -->
+  <div id="loader">
+    <video id="loader-video"
+           autoplay muted loop playsinline
+           disablepictureinpicture
+           src="logo/logo_anim.webm">
+    </video>
+  </div>
+
+
+  <!-- ============================================
+       SITE PRINCIPAL
+  ============================================= -->
+  <div class="container">
+
+    <aside class="panel-menu">
+
+      <div>
+        <!-- Logo dans le menu :
+             - logo_static.png  = image fixe affichée par défaut
+             - logo_anim.webm   = animation au hover
+             ⚙️  Remplace les src par tes vrais noms de fichiers -->
+        <div class="menu-logo">
+          <img id="menu-logo-png"
+               src="logo/logo_static.png"
+               alt="Logo" />
+          <video id="menu-logo-video"
+                 muted playsinline loop
+                 disablepictureinpicture
+                 src="logo/logo_anim.webm">
+          </video>
+          <span class="sparkle sparkle-1">✦</span>
+          <span class="sparkle sparkle-2">✦</span>
+          <span class="sparkle sparkle-3">✦</span>
+        </div>
+
+        <div class="menu-text">
+          <em>It may be your lucky draw. This card radiates a mystical sense of</em>
+          <strong>animation</strong>
+          <em>unveiling dancing spirits and spectral poets. You let the</em>
+          <strong>motion capture</strong>
+          <em>your thoughts, leaving them suspended in time like sparks. Through the crystal ball, the fortune teller gazes upon glimpses of the universe as a path of</em>
+          <strong>art direction</strong>
+          <em>emerges. You find yourself asking :<br>Can I trust a card that resonate with my soul?</em>
+        </div>
+
+        <nav class="menu-nav">
+          <a href="#page-projects">Projects</a>
+          <a href="#page-process">Process</a>
+          <a href="#page-contact">Contact</a>
+        </nav>
+      </div>
+
+      <div class="menu-footer">
+        <div class="name">Boudax</div>
+        <div class="role">Animator · Mocap · Art Director</div>
+      </div>
+
+    </aside>
+
+    <div class="main-scroll" id="main-scroll">
+
+    <section class="page-section" id="page-projects">
+    <div class="projects" id="projects-wrap">
+
+      <!-- Flèche GAUCHE (page précédente) — cachée sur la page 1 -->
+      <button class="panel-arrow arrow-prev" id="arrow-prev" aria-label="Projets précédents">&#8203;</button>
+
+      <!-- Flèche DROITE (page suivante) -->
+      <button class="panel-arrow arrow-next" id="arrow-next" aria-label="Projets suivants">&#8203;</button>
+
+      <!-- ════════════════════════════════
+           PAGE 1 — projets 1 à 4
+           (visible au démarrage)
+      ════════════════════════════════ -->
+<!-- Outlaws -->
+      <div class="panel-project" data-tags="animation mocap">
+        <img  class="bg-image"  src="image/starwarsoutlaws2.jpg" alt="Projet 3"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/comp.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/logo_ubisoft.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Animation · Mocap · Shooting</div>
+          <div class="panel-company">Ubisoft</div>
+          <div class="title">Star Wars Outlaws</div>
+          <div class="description">I captured, tracked and retargeted cinematic and gameplay animations for the famous AAA game.</div>
+        </div>
+      </div>
+    
+
+      <!-- The otter -->
+      <div class="panel-project" data-tags="artdirection">
+        <img  class="bg-image"  src="video/theotter_boudax_img00090078.png" alt="Projet 2"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/theotter_boudax_clip.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/logo_onki.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Mocap Animator · Environment Artist</div>
+          <div class="panel-company">ONKI Inc</div>
+          <div class="title">The Otter</div>
+          <div class="description">I did environment art, character animation and clothes simulation for a bizarre short film.</div>
+        </div>
+      </div>
+
+      <!-- Dimitri -->
+      <div class="panel-project" data-tags="animation">
+        <img  class="bg-image"  src="image/0150.png" alt="Projet 5"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/lovedimitri.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/logo_onki.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Character Art · Animation · Rendering</div>
+          <div class="panel-company">ONKI Inc</div>
+          <div class="title">Love you</div>
+          <div class="description">Creation of a heart shaped character for a bizarre animated short film.</div>
+        </div>
+      </div>
+
+
+      <!-- Lady Liberty -->
+      <div class="panel-project" data-tags="mocap">
+        <img  class="bg-image"  src="video/lady1_boudax_img00090600.png" alt="Projet 7"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/Ladyliberty_clip_boudax.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/logo_bkl.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Animation · Facial Mocap</div>
+          <div class="panel-company">Backlight Studio</div>
+          <div class="title">Lady Liberty</div>
+          <div class="description">Character facial and body animation for the Liberty Statue VR experienceat the Orsay museum.</div>
+        </div>
+      </div>
+
+    
+
+      <!-- ════════════════════════════════
+           PAGE 2 — projets 5 à 8
+           (cachés au démarrage,)
+           ⚙️  Remplace les src par tes vrais fichiers
+      ════════════════════════════════ -->
+
+    
+
+      <!-- Amsterdam 1652 -->
+      <div class="panel-project" data-tags="mocap artdirection">
+        <img  class="bg-image"  src="video/entr_boudax_img00090342.png" alt="Projet 6"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/entr_cut.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/logo_bkl.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Facial Mocap</div>
+          <div class="panel-company">Backlight Studio</div>
+          <div class="title">Amsterdam 1652</div>
+          <div class="description">Facial mocap for the VR experience of the Amsterdam's ENTR museum.</div>
+        </div>
+      </div>
+
+      <!-- Herd -->
+      <div class="panel-project" data-tags="animation artdirection">
+        <img  class="bg-image"  src="image/HERD.png" alt="Projet 4"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/herd_compil.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/herd.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Character Animation · Rigging</div>
+          <div class="panel-company">Game of Forge</div>
+          <div class="title">HERD</div>
+          <div class="description">Gameplay animation for an indie musical game.</div>
+        </div>
+      </div>
+
+
+
+      <!-- I Was There -->
+      <div class="panel-project" data-tags="animation mocap">
+        <img  class="bg-image"  src="image/sun.png" alt="Projet 1"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="video/suniwasthere3.mp4"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/sun.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">2D Animation</div>
+          <div class="panel-company">Personal project</div>
+          <div class="title">I Was There</div>
+          <div class="description">A visual exploration of my universe.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brocante Club -->
+      <div class="panel-project" data-tags="artdirection">
+        <img  class="bg-image"  src="image/Frame 27.png" alt="Projet 8"/>
+        <video class="bg-video" style="--video-pos: 50% 50%;" muted loop playsinline src="image/Frame 27.png"></video>
+        <div class="panel-overlay"></div>
+      <img class="panel-company-logo" src="logo/brocanteclub.png" alt="logo entreprise" onerror="this.style.display='none'"/>
+        <div class="panel-content">
+          <div class="technique">Art Direction</div>
+          <div class="panel-company">Brocante Club</div>
+          <div class="title">Brocante Club DA</div>
+          <div class="description">I did art direction for a DJ Collective.</div>
+        </div>
+      </div>
+
+
+    <!-- Invite à scroller pour atteindre Process / Contact -->
+    <div class="scroll-hint" id="scrollHint">
+      <span>Scroller</span>
+      <span class="chev"></span>
+    </div>
+    </section>
+
+    <!-- ============================================
+         PAGE PROCESS
+         ⚙️ Remplace ce texte par ta vraie présentation
+    ============================================= -->
+    <section class="page-section" id="page-process" style="padding:0;overflow:hidden;position:relative;">
+      <canvas id="skills-canvas"></canvas>
+    </section>
+
+    <!-- ============================================
+         PAGE CONTACT
+         ⚙️ Remplace les liens par tes vrais contacts
+    ============================================= -->
+    <section class="page-section page-static" id="page-contact">
+      <div class="eyebrow">Contact</div>
+      <h2>Let's get in touch&nbsp;</h2>
+      <p>Available for animation, motion capture, and artistic direction projects.</p>
+      <div class="contact-links">
+        <a href="mailto:boudax.contact@gmail.com">boudax.contact@gmail.com</a>
+        <a href="https://www.linkedin.com/in/antoineboudet-artist/" target="_blank">LinkedIn</a>
+      </div>
+
+      <!-- ── BANDEAU DES PARTENAIRES / ENTREPRISES ──
+           ⚙️ Pour ajouter un logo : copie une ligne <img> et change le src.
+           Les PNG vont dans le dossier logo/ (fond transparent conseillé).
+           Un logo introuvable est simplement masqué. -->
+      <div class="partners">
+        <img class="partner-logo" src="logo/logo_ubisoft.png"       alt="Sun"               onerror="this.style.display='none'"/>
+        <img class="partner-logo" src="logo/logo_bkl.png" alt="The Otter"         onerror="this.style.display='none'"/>
+        <img class="partner-logo" src="logo/logo_sobang.png" alt="Star Wars Outlaws" onerror="this.style.display='none'"/>
+        <img class="partner-logo" src="logo/logo_onki.png"      alt="HERD"              onerror="this.style.display='none'"/>
+        <img class="partner-logo" src="logo/logo_discorebels.png"      alt="ENTR Amsterdam"    onerror="this.style.display='none'"/>
+      </div>
+    </section>
+
+    </div><!-- /main-scroll -->
+  </div><!-- /container -->
+
+
+<script>
+/* ================================================
+   LOADING SCREEN — logique de chargement
+   ================================================
+
+   On attend que :
+   1. Toutes les <img> soient chargées
+   2. Toutes les <video class="bg-video"> soient prêtes
+   Puis on masque instantanément le loader.
+
+   Délai de sécurité : 12 secondes max,
+   après quoi on affiche le site quoi qu'il arrive.
+================================================ */
+
+const loader      = document.getElementById('loader');
+const loaderVideo = document.getElementById('loader-video');
+
+/* ================================================
+   DOUBLE CONDITION avant de fermer le loader :
+
+   A) assetsReady  → toutes les images + vidéos chargées
+   B) loopDone     → le webm a joué AU MOINS 1 tour complet
+
+   On ferme seulement quand A ET B sont vrais.
+   Si les assets chargent vite, on attend quand même
+   la fin du 1er tour de la vidéo.
+   Si la vidéo finit avant les assets, on attend les assets.
+================================================ */
+
+let assetsReady = false;
+let loopDone    = false;
+
+function tryHide() {
+  if (assetsReady && loopDone) hideLoader();
+}
+
+function hideLoader() {
+  loader.classList.add('done');
+  initVideoHovers();
+  startGrainAnimation();
+  initMenuLogo();
+
+  /* ── INTRO : freeze + glissement gauche→droite ──────────────────────
+     1. Masque les panneaux (opacity 0, translateX décalé)
+     2. Bloque toute interaction souris sur la zone projets (2s)
+     3. Lance l'animation en cascade (stagger 110ms par panneau)
+     4. Le motion blur se déclenche EN MÊME TEMPS que le mouvement
+     5. Après 2s : lève le freeze → l'utilisateur peut interagir       */
+
+  const INTRO_FREEZE   = 2000;  // ms de freeze total
+  const INTRO_DURATION = 900;   // ms par panneau
+  const INTRO_STAGGER  = 110;   // ms entre panneaux
+  const INTRO_OFFSET   = '-80px'; // position de départ
+
+  const wrap   = document.getElementById('projects-wrap');
+  const panels = Array.from(document.querySelectorAll('.panel-project'))
+                      .filter(p => p.style.display !== 'none');
+
+  // Freeze : bloque les interactions
+  wrap.style.pointerEvents = 'none';
+
+  // Positionne les panneaux hors champ (invisible, décalés)
+  panels.forEach(p => {
+    p.style.opacity   = '0';
+    p.style.transform = `translateX(${INTRO_OFFSET})`;
+    p.style.transition = 'none';
+  });
+
+  // Lance les animations avec un court délai (laisser le loader disparaître)
+  setTimeout(() => {
+    panels.forEach((p, i) => {
+      const delay = i * INTRO_STAGGER;
+
+      // Motion blur déclenché en même temps (avec un chouïa d'avance)
+      setTimeout(() => {
+        p.style.filter = 'url(#motion-blur-h)';
+        setTimeout(() => { p.style.removeProperty('filter'); }, INTRO_DURATION * 0.75);
+      }, delay);
+
+      // Animation principale
+      p.animate(
+        [
+          { transform: `translateX(${INTRO_OFFSET})`, opacity: 0   },
+          { transform: 'translateX(-3px)',              opacity: 1, offset: 0.85 },
+          { transform: 'translateX(0)',                 opacity: 1   }
+        ],
+        {
+          duration: INTRO_DURATION,
+          delay,
+          easing: 'cubic-bezier(0.0, 0.0, 0.15, 1)',
+          fill: 'forwards'
+        }
+      ).onfinish = () => {
+        p.style.removeProperty('opacity');
+        p.style.removeProperty('transform');
+        p.style.removeProperty('transition');
+        p.getAnimations().forEach(a => a.cancel());
+      };
+    });
+
+    // Anime le blur global
+    animateBlur(16, 0, INTRO_DURATION + panels.length * INTRO_STAGGER);
+
+  }, 120);
+
+  // Lève le freeze après 2s
+  setTimeout(() => {
+    wrap.style.removeProperty('pointer-events');
+  }, INTRO_FREEZE);
+}
+
+// ── A) Attente des assets (images + vidéos projet) ──
+const images = Array.from(document.querySelectorAll('.bg-image'));
+const videos  = Array.from(document.querySelectorAll('.bg-video'));
+let total  = images.length + videos.length;
+let loaded = 0;
+
+function resourceReady() {
+  loaded++;
+  if (loaded >= total) { assetsReady = true; tryHide(); }
+}
+
+images.forEach(img => {
+  if (img.complete && img.naturalWidth > 0) { resourceReady(); }
+  else {
+    img.addEventListener('load',  resourceReady, { once: true });
+    img.addEventListener('error', resourceReady, { once: true });
+  }
+});
+
+videos.forEach(video => {
+  if (video.readyState >= 3) { resourceReady(); }
+  else {
+    video.addEventListener('canplaythrough', resourceReady, { once: true });
+    video.addEventListener('error',          resourceReady, { once: true });
+  }
+});
+
+// ── B) Attente d'1 tour complet du logo webm ──
+// "ended" se déclenche à la fin de chaque lecture.
+// Comme la vidéo est en loop, on utilise plutôt un flag
+// qu'on pose dès le premier "ended".
+if (loaderVideo) {
+  loaderVideo.addEventListener('ended', () => {
+    // Pour les vidéos en loop, "ended" ne se déclenche pas.
+    // On utilise donc "timeupdate" pour détecter le retour à 0.
+  });
+
+  // Astuce : on retire le "loop" et on le remet manuellement
+  // après le 1er tour, ce qui nous donne un événement "ended"
+  loaderVideo.removeAttribute('loop');
+
+  loaderVideo.addEventListener('ended', () => {
+    loopDone = true;
+    loaderVideo.loop = true;  // remet en boucle pour les tours suivants
+    loaderVideo.play().catch(() => {});
+    tryHide();
+  }, { once: true }); // once: true → ne s'exécute qu'une seule fois
+}
+
+// ── Sécurité : 15s max (au cas où la vidéo ne se charge pas) ──
+setTimeout(() => {
+  if (!loader.classList.contains('done')) {
+    assetsReady = true;
+    loopDone    = true;
+    tryHide();
+  }
+}, 15000);
+
+
+/* ================================================
+   LOGO DANS LE MENU
+   — Au repos : vidéo pausée sur la 1ère frame
+   — Au hover : lecture
+   — Au départ : pause + retour frame 0
+================================================ */
+function initMenuLogo() {
+  const logoWrap = document.querySelector('.menu-logo');
+  const video    = document.getElementById('menu-logo-video');
+  if (!logoWrap || !video) return;
+
+  video.pause();
+  video.currentTime = 0;
+
+  logoWrap.addEventListener('mouseenter', () => {
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  });
+
+  logoWrap.addEventListener('mouseleave', () => {
+    video.pause();
+    video.currentTime = 0;
+  });
+}
+
+
+/* ================================================
+   GRAIN ANIMÉ SUR LE PANNEAU MENU
+   On change le seed du feTurbulence ~15fps
+================================================ */
+function startGrainAnimation() {
+  const turbulence = document.querySelector('#grain-menu feTurbulence');
+  if (!turbulence) return;
+
+  let seed = 1;
+  setInterval(() => {
+    seed = (seed % 999) + 1;
+    turbulence.setAttribute('seed', seed);
+  }, 66); // ~15fps
+}
+
+
+/* ================================================
+   PANNEAUX PROJETS — lecture vidéo au hover
+   L'agrandissement lui-même est géré entièrement en CSS
+   (.panel-project:hover { flex: var(--panel-hover-flex) })
+   — plus besoin de classe JS pour l'activer.
+================================================ */
+function initVideoHovers() {
+  document.querySelectorAll('.panel-project').forEach(panel => {
+    const video = panel.querySelector('.bg-video');
+    panel.addEventListener('mouseenter', () => {
+      if (window._navLocked) return;
+      // Libère maxWidth pour que flex:var(--panel-hover-flex) puisse agir
+      panel.style.removeProperty('max-width');
+      if (video) video.play().catch(() => {});
+    });
+    panel.addEventListener('mouseleave', () => {
+      // Remet la contrainte
+      const pw = document.getElementById('projects-wrap').getBoundingClientRect().width / 4;
+      panel.style.maxWidth = pw + 'px';
+      if (video) { video.pause(); video.currentTime = 0; }
+    });
+  });
+}
+
+
+/* ================================================
+   NAVIGATION PAR PAGES (flèches › et ‹)
+
+   2 pages de 4 projets chacune.
+   On affiche/cache les projets selon data-page.
+   Les flèches se montrent/cachent selon la page active.
+================================================ */
+(function() {
+
+  const TOTAL = 8, WIN = 4, MAX = TOTAL - WIN;
+  let offset = 0, activeFilter = null, navLocked = false;
+  Object.defineProperty(window, '_navLocked', { get: () => navLocked });
+
+  const wrap      = document.getElementById('projects-wrap');
+  const btnPrev   = document.getElementById('arrow-prev');
+  const btnNext   = document.getElementById('arrow-next');
+  const panels    = Array.from(document.querySelectorAll('.panel-project'));
+  const filterBtns= document.querySelectorAll('.menu-text strong[data-filter]');
+  const menuText  = document.querySelector('.menu-text');
+
+  /* ─────────────────────────────────────────────────────────────
+     CARROUSEL
+     track = div flex dans .projects
+     Chaque panneau = PW px de large (quart du wrap)
+     slideTo(idx) = translateX du track
+  ───────────────────────────────────────────────────────────── */
+  const track = document.createElement('div');
+  track.id = 'carousel-track';
+  wrap.appendChild(track);
+
+  // offsetWidth peut valoir 0 si le layout n'est pas encore calculé.
+  // On force un reflow en lisant offsetWidth deux fois si nécessaire.
+  let PW = wrap.offsetWidth / WIN;
+  if (PW === 0) {
+    // Fallback : on prend la largeur du conteneur parent
+    PW = (wrap.parentElement ? wrap.parentElement.offsetWidth : window.innerWidth) / WIN;
+  }
+
+  panels.forEach(p => {
+    p.style.width    = PW + 'px';
+    p.style.minWidth = PW + 'px';
+    p.style.maxWidth = PW + 'px';
+    track.appendChild(p);
+  });
+
+  function slideTo(idx, animate) {
+    track.style.transition = animate
+      ? 'transform 460ms cubic-bezier(0.25,0.46,0.45,0.94)'
+      : 'none';
+    track.style.transform = 'translateX(' + (-(idx * PW)) + 'px)';
+    panels.forEach((p, i) => {
+      if (i < idx || i >= idx + WIN) {
+        const v = p.querySelector('.bg-video');
+        if (v) { v.pause(); v.currentTime = 0; }
+      }
+    });
+  }
+  slideTo(0, false);
+
+  /* ─────────────────────────────────────────────────────────────
+     HOVER-EXPAND
+     On retire min/max-width au mouseenter → le panneau peut grandir
+     On les remet au mouseleave
+  ───────────────────────────────────────────────────────────── */
+  // hover-active dès que la souris entre (pas de guard)
+  wrap.addEventListener('mouseenter', () => {
+    if (!navLocked) wrap.classList.add('hover-active');
+  });
+  wrap.addEventListener('mouseleave', () => {
+    wrap.classList.remove('hover-active');
+    panels.forEach(p => {
+      p.style.width    = PW + 'px';
+      p.style.minWidth = PW + 'px';
+      p.style.maxWidth = PW + 'px';
+    });
+  });
+
+  // ⚙️ Facteur d'expansion : le panneau survolé fait EXPAND× PW
+  //    Les 3 autres se partagent le reste (SHRINK× PW chacun).
+  //    EXPAND + 3×SHRINK doit = 4×PW (la largeur totale du wrap).
+  //    Exemples : EXPAND=1.6, SHRINK=0.8 → discret
+  //               EXPAND=2.0, SHRINK=0.67 → moyen
+  //               EXPAND=2.5, SHRINK=0.5  → prononcé
+  const EXPAND = 2.0;
+  const SHRINK = (4 - EXPAND) / 3;
+
+  panels.forEach(p => {
+    p.addEventListener('mouseenter', () => {
+      if (navLocked || !wrap.classList.contains('hover-active')) return;
+      // Panneaux actuellement visibles (dans la fenêtre courante)
+      const visible = panels.slice(offset, offset + WIN);
+      // Agrandit le panneau survolé
+      p.style.width    = (PW * EXPAND) + 'px';
+      p.style.minWidth = (PW * EXPAND) + 'px';
+      p.style.maxWidth = (PW * EXPAND) + 'px';
+      // Rétrécit seulement les autres VISIBLES
+      visible.forEach(other => {
+        if (other === p) return;
+        other.style.width    = (PW * SHRINK) + 'px';
+        other.style.minWidth = (PW * SHRINK) + 'px';
+        other.style.maxWidth = (PW * SHRINK) + 'px';
+      });
+    });
+    p.addEventListener('mouseleave', () => {
+      // Remet tous les panneaux à PW (visible ou non)
+      panels.forEach(all => {
+        all.style.width    = PW + 'px';
+        all.style.minWidth = PW + 'px';
+        all.style.maxWidth = PW + 'px';
+      });
+    });
+  });
+
+  /* ─────────────────────────────────────────────────────────────
+     NAVIGATION
+  ───────────────────────────────────────────────────────────── */
+  function navigate(dir) {
+    if (navLocked) return;
+    navLocked = true;
+    wrap.classList.remove('hover-active');
+    wrap.style.pointerEvents = 'none';
+
+    offset = dir === 'prev'
+      ? (offset > 0 ? offset - 1 : MAX)
+      : (offset < MAX ? offset + 1 : 0);
+
+    slideTo(offset, true);
+
+    setTimeout(() => {
+      wrap.style.pointerEvents = '';
+      navLocked = false;
+    }, 500);
+  }
+
+  btnPrev.addEventListener('click', () => navigate('prev'));
+  btnNext.addEventListener('click', () => navigate('next'));
+
+  /* ─────────────────────────────────────────────────────────────
+     FILTRE CATÉGORIE — DÉSACTIVÉ POUR L'INSTANT
+     Le code est conservé. Pour le réactiver, remets
+     data-filter="animation" | "mocap" | "artdirection"
+     sur les <strong> du menu (et data-tags sur les panneaux).
+  ───────────────────────────────────────────────────────────── */
+  function applyFilter(cat) {
+    activeFilter = cat;
+    panels.forEach(p => {
+      const match = !cat || (p.dataset.tags || '').split(' ').includes(cat);
+      p.style.visibility    = match ? '' : 'hidden';
+      p.style.pointerEvents = match ? '' : 'none';
+      p.style.opacity       = match ? '' : '0';
+    });
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const cat = btn.dataset.filter;
+      if (activeFilter === cat) {
+        menuText.classList.remove('has-filter');
+        filterBtns.forEach(b => b.classList.remove('filter-active'));
+        applyFilter(null);
+      } else {
+        menuText.classList.add('has-filter');
+        filterBtns.forEach(b => b.classList.toggle('filter-active', b.dataset.filter === cat));
+        applyFilter(cat);
+      }
+    });
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+    });
+  });
+
+})()
+
+
+/* ================================================
+   LIENS DU MENU → scroll doux vers Process / Contact
+   (scrollIntoView marche même pour un scroll imbriqué
+   dans .main-scroll, contrairement à l'ancre native
+   dans certains navigateurs)
+================================================ */
+document.querySelectorAll('.menu-nav a[href^="#page-"]').forEach(link => {
+  link.addEventListener('click', (e) => {
+    const target = document.querySelector(link.getAttribute('href'));
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+/* ================================================
+   INVITE "SCROLLER" — disparaît dès qu'on quitte
+   la page projets (Process / Contact atteintes)
+================================================ */
+(function initScrollHint() {
+  const hint = document.getElementById('scrollHint');
+  const projectsPage = document.getElementById('page-projects');
+  if (!hint || !projectsPage) return;
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      hint.classList.toggle('hide', entry.intersectionRatio < 0.6);
+    });
+  }, { threshold: [0, 0.6, 1] });
+
+  io.observe(projectsPage);
+})();
+
+
+/* ================================================
+   PAGES PROJET — données et logique d'ouverture
+
+   ⚙️  COMMENT PERSONNALISER CHAQUE PROJET :
+   Trouve le projet par son index (0 à 7),
+   et modifie les champs :
+     title      → titre affiché dans le panneau droit
+     company    → entreprise / client
+     number     → numéro affiché (ex: "01")
+     mission    → ta mission sur ce projet
+     technique  → outils / techniques
+     desc       → description longue
+     media      → tableau de { type, src, caption }
+                  type = "image" ou "video"
+                  src  = chemin relatif de ton fichier
+                  caption = légende affichée sous le media
+
+   Les chemins src doivent être relatifs au HTML,
+   comme pour les images des panneaux. 
+================================================ */
+
+
+
+document.addEventListener("DOMContentLoaded", function() {
+const PROJECT_DATA = [
+  { number:"01", title:"Star Wars Outlaws", company:"Ubisoft", mission:"Mocap · Animation", tecnical:"Shogun · MotionBuilder · Maya", desc:"I captured, tracked and retargeted cinematic and gameplay animations for the famous AAA game.", media:[{type:"video",src:"video/comp.mp4",caption:"Final cinematic I tracked and retargeted"}] },
+  { number:"02", title:"The Otter", company:"ONKI Inc", mission:"Art Direction · VFX", tecnical:"Blender · Marvelous Designer · Unreal Engine 5 · Maya · Substance Painter", desc:"I did environment art, character animation and clothes simulation for a bizarre short film.", media:[{type:"video",src:"video/theotter_boudax_clip.mp4",caption:"Scenes of the Otter"},{type:"video",src:"video/coupleplay.mp4",caption:"An Environment I made"},{type:"video",src:"video/coupleplaymaya.mp4",caption:"Animation in Maya"},{type:"image",src:"image/house.jpg",caption:"Island render"},{type:"image",src:"image/rendercoupleplayassets2.png",caption:"Island Assets"},{type:"image",src:"image/sign.png",caption:"Sign Asset"},{type:"image",src:"image/the-otter-v21.jpg",caption:"The poster"}] },
+  { number:"03", title:"Love You", company:"ONKI Inc", mission:"Character Art · Animation · Rendering", tecnical:"Zbrush · Blender · Substance Painter", desc:"Creation of a heart shaped character for a bizarre animated short film.", media:[{type:"video",src:"video/lovedimitri.mp4",caption:"Main animation"},{type:"image",src:"image/0150.png",caption:"Frame"},{type:"image",src:"image/dimitri_wire.png",caption:"Topology"},{type:"image",src:"image/dimitrifaces.png",caption:"Expressions"}] },
+  { number:"04", title:"Lady Liberty", company:"Backlight Studio", mission:"Animation · Facial Mocap", tecnical:"Blender · Unreal Engine 5", desc:"Character facial and body animation for the Liberty Statue VR experienceat the Orsay museum.", media:[{type:"video",src:"video/Ladyliberty_clip_boudax.mp4",caption:"Some scenes"},{type:"image",src:"image/Ladyliberty.jpg",caption:""}] },
+  { number:"05", title:"Amsterdam 1652", company:"Backlight Studio", mission:"Facial Mocap", tecnical:"Blender", desc:"Facial mocap for the VR experience of the Amsterdam's ENTR museum.", media:[{type:"video",src:"video/entr_cut.mp4",caption:"Some scenes"}] },
+  { number:"06", title:"HERD", company:"Game Of Forge", mission:"Character Animation · Rigging", tecnical:"Blender", desc:"Gameplay animation for an indie musical game", media:[{type:"video",src:"video/herd_compil.mp4",caption:"Compilation"},{type:"image",src:"image/HERD.png",caption:"Character poses"}] },
+  { number:"07", title:"I Was There", company:"Personal project", mission:"Animation 2D · Motion Design", tecnical:"Procreate · After Effects", desc:"A visual exploration of my universe.", media:[{type:"video",src:"video/suniwasthere3.mp4",caption:"Animation"}] },
+  { number:"08", title:"Brocante Club DA", company:"Brocante Club", mission:"Art Direction", tecnical:"Procreate · Figma · Photoshop", desc:"I did art direction for a DJ Collective.", media:[{type:"image",src:"image/frame 27.png",caption:"First Poster"},{type:"image",src:"image/Frame 37.png",caption:"Second Poster"}] },
+];
+
+let currentProjectIndex = 0;
+
+const projectPage    = document.getElementById('project-page');
+const projectClose   = document.getElementById('project-close');
+const projectGallery = document.getElementById('project-gallery');
+const projectInfo    = document.getElementById('project-info');
+
+function openProject(index) {
+  const d = PROJECT_DATA[index];
+  if (!d) return;
+  currentProjectIndex = index;
+
+  projectGallery.innerHTML = d.media.map(m => {
+    const fitAttr = m.fit ? ` data-fit="${m.fit}"` : '';
+    const media   = m.type === 'video'
+      ? `<video src="${m.src}" autoplay muted loop playsinline controls${fitAttr}></video>`
+      : `<img src="${m.src}" alt="${m.caption}" loading="lazy"${fitAttr}/>`;
+    return `<div class="gallery-item">${media}<div class="gallery-caption">${m.caption}</div></div>`;
+  }).join('');
+
+  projectInfo.innerHTML = `
+    <div class="info-number">${d.number}</div>
+    <div class="info-header">
+      <div class="info-title">${d.title}</div>
+      <div class="info-company">${d.company}</div>
+    </div>
+    <div class="info-divider"></div>
+    <div class="info-company-row"><div class="info-value info-company-val">${d.company}</div></div>
+    <div><div class="info-label">Mission</div><div class="info-value">${d.mission}</div></div>
+    <div><div class="info-label">Technique</div><div class="info-value">${d.technique}</div></div>
+    <div class="info-divider"></div>
+    <div class="info-desc">${d.desc}</div>
+    <div class="info-nav">
+      <button class="info-arrow info-arrow-prev" id="info-prev"></button>
+      <span class="info-nav-label">${d.number} / ${String(PROJECT_DATA.length).padStart(2,'0')}</span>
+      <button class="info-arrow info-arrow-next" id="info-next"></button>
+    </div>`;
+
+  document.getElementById('info-prev').addEventListener('click', e => { e.stopPropagation(); navigateProject(-1); });
+  document.getElementById('info-next').addEventListener('click', e => { e.stopPropagation(); navigateProject(1); });
+
+  projectGallery.scrollTop = 0;
+  projectPage.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function navigateProject(dir) {
+  openProject((currentProjectIndex + dir + PROJECT_DATA.length) % PROJECT_DATA.length);
+}
+
+function closeProject() {
+  projectPage.classList.remove('open');
+  document.body.style.overflow = '';
+  projectGallery.querySelectorAll('video').forEach(v => v.pause());
+}
+
+projectClose.addEventListener('click', closeProject);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProject(); });
+
+// Clic sur les panneaux → ouvre le projet
+Array.from(document.querySelectorAll('.panel-project')).forEach((panel, i) => {
+  panel.addEventListener('click', () => openProject(i));
+});
+
+
+/* ══════════════════════════════════════════════════════════════
+   SKILLS CLOUD
+   - Les mots tournent sur 4 anneaux « carrés arrondis » (squircles)
+     de tailles différentes : ça garde l'idée d'un cercle mais
+     ça remplit toute la page, coins compris
+   - Anti-superposition (collision de rectangles)
+   - Esquive de la souris
+   - Bloom (halo lumineux) sur chaque mot
+   - Animation mise en pause quand la page n'est pas à l'écran
+   ══════════════════════════════════════════════════════════════ */
+(function initSkillsCloud() {
+
+  const canvas = document.getElementById('skills-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  /* ⚙️ RÉGLAGES ─────────────────────────────────────────────── */
+  const FONT_FAMILY  = "'Josefin Sans', sans-serif"; // police des mots
+  const BLOOM        = 26;     // intensité du halo (0 = aucun, 40 = très fort)
+  const MOUSE_RADIUS = 150;    // distance d'esquive de la souris (px)
+  const MOUSE_PUSH   = 4.5;    // force d'esquive
+  const DRIFT        = 0.0003; // vitesse de rotation des anneaux
+  const SHAPE        = 5;      // 2 = ellipse · 5 = coins bien remplis · 8 = presque rectangle
+  const OVERSHOOT    = 1.08;   // >1 pousse les anneaux vers les bords
+  const EDGE         = 30;     // marge minimale avec les bords (px)
+  const SPRING       = 0.02;   // rappel vers la position sur l'anneau
+  const DAMPING      = 0.85;
+  const SEP_FORCE    = 0.04;   // force anti-superposition
+  const PAD_X = 16, PAD_Y = 8; // espace minimal entre deux mots
+
+  /* Anneaux : k = taille (1 = bord de la page), dir = sens, speed = vitesse */
+  const RINGS = [
+    { k: 0.30, dir:  1, speed: 1.00 },
+    { k: 0.56, dir: -1, speed: 0.85 },
+    { k: 0.80, dir:  1, speed: 0.65 },
+    { k: 1.05, dir: -1, speed: 0.50 },
+  ];
+
+  /* ⚙️ MOTS-CLÉS — ring = anneau (0 centre → 3 bords), weight = 300 / 400 / 600 */
+  const WORDS = [
+    { text: 'Motion Capture',       size: 40, weight: 600, ring: 0 },
+    { text: 'Maya',                 size: 38, weight: 600, ring: 0 },
+
+    { text: 'Marvelous Designer',              size: 34, weight: 600, ring: 1 },
+    { text: 'Unreal Engine 5',        size: 32, weight: 400, ring: 1 },
+    { text: 'Art Direction',        size: 34, weight: 300, ring: 1 },
+    { text: 'Motion Design',        size: 30, weight: 600, ring: 1 },
+
+    { text: 'Animation',         size: 32, weight: 400, ring: 2 },
+    { text: 'After Effects',        size: 28, weight: 400, ring: 2 },
+    { text: 'Facial Mocap',         size: 28, weight: 300, ring: 2 },
+    { text: 'Simulations',           size: 30, weight: 600, ring: 2 },
+    { text: 'ZBrush',               size: 26, weight: 400, ring: 2 },
+    { text: 'Git',                 size: 28, weight: 600, ring: 2 },
+
+    { text: 'Rigging',              size: 26, weight: 300, ring: 3 },
+    { text: 'VFX',                  size: 30, weight: 600, ring: 3 },
+    { text: 'Compositing',          size: 24, weight: 400, ring: 3 },
+    { text: 'Figma',             size: 24, weight: 300, ring: 3 },
+    { text: 'Blender',              size: 26, weight: 600, ring: 3 },
+    { text: 'UI/UX', size: 24, weight: 300, ring: 3 },
+    { text: 'DaVinci Resolve',      size: 24, weight: 400, ring: 3 },
+    { text: 'Lighting',             size: 26, weight: 300, ring: 3 },
+  ];
+
+  const ALPHA_BY_WEIGHT = { 300: 0.8, 400: 0.9, 600: 1 };
+
+  let W = 0, H = 0, dpr = 1, ready = false;
+  const mouse = { x: -9999, y: -9999 };
+
+  const nodes = WORDS.map(w => ({
+    ...w,
+    alpha: ALPHA_BY_WEIGHT[w.weight] || 0.9,
+    tw: 0, h: w.size,
+    x: 0, y: 0, vx: 0, vy: 0,
+    angle: 0,
+    phase: Math.random() * Math.PI * 2,
+    placed: false,
+  }));
+
+  const fontOf = n => `${n.weight} ${n.size}px ${FONT_FAMILY}`;
+  const clamp  = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width  = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function measure() {
+    nodes.forEach(n => {
+      ctx.font = fontOf(n);
+      n.tw = ctx.measureText(n.text).width;
+    });
+  }
+
+  // Répartit les mots d'un même anneau à intervalles réguliers
+  function assignAngles() {
+    RINGS.forEach((_, ri) => {
+      const members = nodes.filter(n => n.ring === ri);
+      const offset  = ri * 0.9 + 0.35;
+      members.forEach((n, i) => {
+        n.angle = offset + (i / members.length) * Math.PI * 2 + (Math.random() - 0.5) * 0.15;
+      });
+    });
+  }
+
+  // Point d'un « carré arrondi » (superellipse) en coordonnées polaires
+  function ringPoint(theta, a, b) {
+    const c = Math.abs(Math.cos(theta));
+    const s = Math.abs(Math.sin(theta));
+    const r = 1 / Math.pow(Math.pow(c / a, SHAPE) + Math.pow(s / b, SHAPE), 1 / SHAPE);
+    return { x: r * Math.cos(theta), y: r * Math.sin(theta) };
+  }
+
+  function update(dt, now) {
+    nodes.forEach(n => {
+      const ring = RINGS[n.ring];
+      n.angle += DRIFT * ring.speed * ring.dir * dt;
+
+      const a = (W / 2 - EDGE) * OVERSHOOT * ring.k;
+      const b = (H / 2 - EDGE) * OVERSHOOT * ring.k;
+      const p = ringPoint(n.angle, a, b);
+
+      // Cible = position sur l'anneau + léger flottement
+      const minX = EDGE + n.tw / 2, maxX = W - EDGE - n.tw / 2;
+      const minY = EDGE + n.h  / 2, maxY = H - EDGE - n.h  / 2;
+      const tx = clamp(W / 2 + p.x + Math.sin(now * 0.0006 + n.phase) * 7,        minX, maxX);
+      const ty = clamp(H / 2 + p.y + Math.cos(now * 0.0005 + n.phase * 1.3) * 7,  minY, maxY);
+
+      if (!n.placed) { n.x = tx; n.y = ty; n.placed = true; }
+
+      let ax = (tx - n.x) * SPRING;
+      let ay = (ty - n.y) * SPRING;
+
+      // Esquive de la souris (distance calculée jusqu'au rectangle du mot)
+      const rx = Math.max(Math.abs(mouse.x - n.x) - n.tw / 2, 0);
+      const ry = Math.max(Math.abs(mouse.y - n.y) - n.h  / 2, 0);
+      const md = Math.hypot(rx, ry);
+      if (md < MOUSE_RADIUS) {
+        const t = 1 - md / MOUSE_RADIUS;
+        const dx = n.x - mouse.x, dy = n.y - mouse.y;
+        const dl = Math.hypot(dx, dy) || 1;
+        const push = t * t * MOUSE_PUSH;
+        ax += (dx / dl) * push;
+        ay += (dy / dl) * push;
+      }
+
+      // Anti-superposition : on compare les rectangles des mots
+      nodes.forEach(o => {
+        if (o === n) return;
+        const dx = n.x - o.x, dy = n.y - o.y;
+        const needX = (n.tw + o.tw) / 2 + PAD_X;
+        const needY = (n.h  + o.h ) / 2 + PAD_Y;
+        const penX = needX - Math.abs(dx);
+        const penY = needY - Math.abs(dy);
+        if (penX > 0 && penY > 0) {
+          // on pousse selon l'axe où le chevauchement est le plus faible
+          if (penX < penY) ax += Math.sign(dx || (Math.random() - 0.5)) * penX * SEP_FORCE;
+          else             ay += Math.sign(dy || (Math.random() - 0.5)) * penY * SEP_FORCE;
+        }
+      });
+
+      n.vx = (n.vx + ax * dt) * Math.pow(DAMPING, dt);
+      n.vy = (n.vy + ay * dt) * Math.pow(DAMPING, dt);
+      n.x  = clamp(n.x + n.vx * dt, minX, maxX);
+      n.y  = clamp(n.y + n.vy * dt, minY, maxY);
+    });
+  }
+
+  function render(now) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    nodes.forEach(n => {
+      ctx.font = fontOf(n);
+      const glow = 0.8 + 0.2 * Math.sin(now * 0.0012 + n.phase); // le halo « respire »
+
+      // 1) halo large
+      ctx.fillStyle   = `rgba(200,154,255,${n.alpha})`;
+      ctx.shadowColor = `rgba(160,95,255,${0.85 * glow})`;
+      ctx.shadowBlur  = BLOOM * 1.6 * dpr;
+      ctx.fillText(n.text, n.x, n.y);
+
+      // 2) halo serré
+      ctx.shadowColor = `rgba(205,165,255,${0.9 * glow})`;
+      ctx.shadowBlur  = BLOOM * 0.45 * dpr;
+      ctx.fillText(n.text, n.x, n.y);
+
+      // 3) cœur du texte, un peu plus clair
+      ctx.shadowBlur  = 0;
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle   = `rgba(226,200,255,${n.alpha})`;
+      ctx.fillText(n.text, n.x, n.y);
+    });
+  }
+
+  /* ── Boucle d'animation (en pause quand la page n'est pas visible) ── */
+  let running = false, rafId = 0, last = 0;
+
+  function frame(now) {
+    if (!running) return;
+    rafId = requestAnimationFrame(frame);
+    const dt = Math.min((now - last) / 16.667, 3);
+    last = now;
+    update(dt, now);
+    render(now);
+  }
+  function start() {
+    if (running || !ready) return;
+    running = true;
+    last = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+  function stop() {
+    running = false;
+    cancelAnimationFrame(rafId);
+  }
+
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+  });
+  canvas.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+  window.addEventListener('resize', () => { if (ready) resize(); });
+
+  /* ── Init : on attend que la police soit chargée pour mesurer les mots ── */
+  const fontsReady = document.fonts
+    ? Promise.all([300, 400, 600].map(w => document.fonts.load(`${w} 24px 'Josefin Sans'`)))
+    : Promise.resolve();
+
+  fontsReady.catch(() => {}).then(() => {
+    resize();
+    measure();
+    assignAngles();
+    ready = true;
+    new IntersectionObserver(entries => {
+      entries[0].isIntersecting ? start() : stop();
+    }, { threshold: 0.05 }).observe(canvas);
+  });
+
+})();
+
+}); // end DOMContentLoaded
+
+</script>
+
+  <!-- ============================================
+       PAGE PROJET — conteneur partagé
+       Son contenu est injecté dynamiquement par JS
+       au clic sur chaque panneau.
+  ============================================= -->
+  <div id="project-page">
+
+    <!-- Bouton fermer -->
+    <button id="project-close" aria-label="Fermer">✕</button>
+
+    <!-- Galerie centrale (scrollable) -->
+    <div id="project-gallery">
+      <!-- Contenu injecté par JS -->
+    </div>
+
+    <!-- Panneau info droite (fixe) -->
+    <div id="project-info">
+      <!-- Contenu injecté par JS -->
+    </div>
+
+  </div>
+
+
+  <div id="project-page">
+    <button id="project-close" aria-label="Fermer">✕</button>
+    <div id="project-gallery"></div>
+    <div id="project-info"></div>
+  </div>
+
+</body>
+</html>
